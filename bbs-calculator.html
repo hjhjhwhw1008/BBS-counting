@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Berg Balance Scale (BBS) 계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F2ED;
+    --surface: #FEFCF9;
+    --surface2: #EDE9E2;
+    --accent: #2B4D3F;
+    --accent2: #C8623A;
+    --text: #1A1A18;
+    --text-muted: #7A7870;
+    --text-light: #AEABA4;
+    --border: #D8D4CC;
+    --low: #2B7A4B;
+    --low-bg: #E8F5EE;
+    --mid: #B8620A;
+    --mid-bg: #FDF3E3;
+    --high: #C0362C;
+    --high-bg: #FDECEA;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* Header */
+  header {
+    background: var(--accent);
+    color: white;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.2);
+  }
+
+  .header-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .header-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .header-title h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .header-title span {
+    font-size: 12px;
+    opacity: 0.6;
+    font-weight: 300;
+  }
+
+  .score-chip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 100px;
+    padding: 8px 20px;
+  }
+
+  .score-chip .num {
+    font-family: 'DM Mono', monospace;
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1;
+    color: white;
+    transition: all 0.3s;
+  }
+
+  .score-chip .denom {
+    font-size: 13px;
+    opacity: 0.5;
+    font-weight: 300;
+  }
+
+  .score-chip .risk {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: rgba(255,255,255,0.15);
+    color: white;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    background: var(--accent);
+    padding-bottom: 1px;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: rgba(255,255,255,0.15);
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: #7DD3A8;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  /* Main */
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+
+  /* Info strip */
+  .info-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .risk-tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid;
+  }
+
+  .risk-tag.high { background: var(--high-bg); color: var(--high); border-color: #F5C0BC; }
+  .risk-tag.mid { background: var(--mid-bg); color: var(--mid); border-color: #F0D4A8; }
+  .risk-tag.low { background: var(--low-bg); color: var(--low); border-color: #A8D9BC; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* Progress counters */
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .answered-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .reset-btn {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .reset-btn:hover {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: #BBB8B0;
+  }
+
+  /* Item cards */
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .item-card.answered {
+    border-color: #B8D4C4;
+  }
+
+  .item-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .item-header:hover { background: var(--surface2); }
+
+  .item-num-badge {
+    width: 26px;
+    height: 26px;
+    background: var(--surface2);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .item-card.answered .item-num-badge {
+    background: var(--accent);
+    color: white;
+  }
+
+  .item-header-text {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .item-score-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent2);
+    background: #FDF0EB;
+    padding: 2px 9px;
+    border-radius: 6px;
+    display: none;
+  }
+
+  .item-card.answered .item-score-badge { display: block; }
+
+  .chevron {
+    width: 16px;
+    height: 16px;
+    color: var(--text-light);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .item-card.open .chevron { transform: rotate(180deg); }
+
+  /* Options */
+  .item-options {
+    display: none;
+    padding: 0 18px 14px;
+    gap: 5px;
+    flex-direction: column;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+
+  .item-card.open .item-options { display: flex; }
+
+  .opt-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.12s;
+  }
+
+  .opt-label:hover { background: var(--surface2); }
+  .opt-label.selected {
+    background: #EAF2EE;
+    border-color: #A8D0BA;
+  }
+
+  .opt-label input[type=radio] { display: none; }
+
+  .opt-radio {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .opt-label.selected .opt-radio {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .opt-radio-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: white;
+    display: none;
+  }
+
+  .opt-label.selected .opt-radio-dot { display: block; }
+
+  .opt-score-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-light);
+    min-width: 22px;
+    margin-top: 2px;
+    transition: color 0.15s;
+  }
+
+  .opt-label.selected .opt-score-tag { color: var(--accent); }
+
+  .opt-text {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    flex: 1;
+    transition: color 0.15s;
+  }
+
+  .opt-label.selected .opt-text { color: var(--text); }
+
+  /* Result section */
+  .result-section {
+    margin-top: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: none;
+  }
+
+  .result-section.visible { display: block; }
+
+  .result-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+
+  .result-score-big {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .result-score-big .big-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 52px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .result-score-big .big-denom {
+    font-size: 18px;
+    color: var(--text-light);
+  }
+
+  .result-risk-bar {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .result-risk-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.4s, background 0.4s;
+  }
+
+  .result-interpretation {
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 16px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+
+  .result-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  footer {
+    text-align: center;
+    padding: 32px 20px;
+    font-size: 12px;
+    color: var(--text-light);
+    max-width: 760px;
+    margin: 0 auto;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 540px) {
+    .header-inner { padding: 14px 16px; }
+    .score-chip .num { font-size: 22px; }
+    main { padding: 20px 14px 50px; }
+    .info-strip { gap: 6px; }
+    .risk-tag { font-size: 11px; padding: 5px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <h1>Berg Balance Scale</h1>
+      <span>균형 기능 평가</span>
+    </div>
+    <div class="score-chip">
+      <span class="num" id="total-score">0</span>
+      <span class="denom">/ 56</span>
+      <span class="risk" id="risk-chip">평가 전</span>
+    </div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="info-strip">
+    <div class="risk-tag high"><div class="dot"></div>0–20점: 낙상 고위험 (휠체어 보조)</div>
+    <div class="risk-tag mid"><div class="dot"></div>21–40점: 낙상 중위험 (보조 도구 필요)</div>
+    <div class="risk-tag low"><div class="dot"></div>41–56점: 낙상 저위험 (독립 보행)</div>
+  </div>
+
+  <div class="meta-row">
+    <span class="answered-count" id="answered-count">0 / 14 항목 완료</span>
+    <button class="reset-btn" onclick="resetAll()">초기화</button>
+  </div>
+
+  <div id="items-container"></div>
+
+  <div class="result-section" id="result-section">
+    <div class="result-title">평가 결과</div>
+    <div class="result-score-big">
+      <span class="big-num" id="res-num">0</span>
+      <span class="big-denom">/ 56점</span>
+    </div>
+    <div class="result-risk-bar">
+      <div class="result-risk-fill" id="res-fill"></div>
+    </div>
+    <div class="result-interpretation" id="res-interp"></div>
+    <div class="result-desc" id="res-desc"></div>
+  </div>
+</main>
+
+<footer>
+  Berg Balance Scale (BBS) — K. Berg et al., 1992<br>
+  이 계산기는 임상적 참고용이며, 최종 판단은 전문 의료진이 수행해야 합니다.
+</footer>
+
+<script>
+const items = [
+  { title: "앉은 자세에서 일어서기", options: [
+    "도움 없이 독립적으로 일어설 수 없음",
+    "손을 사용해야 하며 여러 번 시도 필요",
+    "손을 사용하나 한 번에 일어설 수 있음",
+    "손 없이 일어설 수 있으나 안정 필요",
+    "손 없이 안전하고 독립적으로 일어설 수 있음"
+  ]},
+  { title: "자립 서기 유지", options: [
+    "도움 없이 30초 서 있을 수 없음",
+    "여러 번의 시도로 30초 서 있을 수 있음",
+    "도움 없이 30초 서 있을 수 있음",
+    "감독하에 2분간 서 있을 수 있음",
+    "안전하게 2분간 서 있을 수 있음"
+  ]},
+  { title: "자립 앉기 유지 (발이 바닥에 닿은 상태)", options: [
+    "도움 없이 10초 앉을 수 없음",
+    "도움 없이 10초 앉을 수 있음",
+    "도움 없이 30초 앉을 수 있음",
+    "감독하에 2분간 앉을 수 있음",
+    "안전하게 2분간 앉을 수 있음"
+  ]},
+  { title: "서있다 앉기", options: [
+    "앉는 데 도움이 필요함",
+    "독립적으로 앉으나 조절이 안 됨",
+    "다리 뒤를 의자에 대어 내려앉음을 조절",
+    "손을 사용하나 내려앉음이 조절됨",
+    "손을 거의 사용하지 않고 안전하게 앉음"
+  ]},
+  { title: "이동 (침대 → 의자)", options: [
+    "이동을 위해 2명이 보조하거나 감독 필요",
+    "이동을 위해 1명이 보조 필요",
+    "언어 지시나 감독으로 이동 가능",
+    "손을 약간 사용하여 안전하게 이동 가능",
+    "손을 거의 사용하지 않고 안전하게 이동 가능"
+  ]},
+  { title: "눈 감고 서기", options: [
+    "넘어지지 않도록 도움 필요",
+    "3초 유지 불가",
+    "눈 감고 3초 서 있을 수 있음",
+    "감독하에 눈 감고 10초 서 있을 수 있음",
+    "안전하게 눈 감고 10초 서 있을 수 있음"
+  ]},
+  { title: "발을 붙이고 서기", options: [
+    "서는 데 도움 필요, 유지 불가",
+    "발을 붙이고 서는 데 도움 필요하나 15초 유지",
+    "독립적으로 발을 붙이고 서나 30초 미만",
+    "독립적으로 발을 붙이고 1분 서 있을 수 있음",
+    "독립적으로 발을 붙이고 1분 이상 안전하게 서 있을 수 있음"
+  ]},
+  { title: "서서 앞으로 팔 뻗기", options: [
+    "지지 없이 균형 잃음",
+    "5cm 미만으로 뻗을 수 있음",
+    "5cm 이상 뻗을 수 있음",
+    "12.5cm 이상 안전하게 뻗을 수 있음",
+    "25cm 이상 자신 있게 뻗을 수 있음"
+  ]},
+  { title: "서서 바닥에서 물건 집기", options: [
+    "시도할 수 없음, 균형 잃음",
+    "집을 수 없고 감독 필요",
+    "물건에서 2~5cm 떨어진 곳에서 집기 가능",
+    "물건을 집을 수 있으나 감독 필요",
+    "안전하고 쉽게 물건을 집을 수 있음"
+  ]},
+  { title: "어깨 너머 뒤돌아보기 (좌·우)", options: [
+    "넘어지지 않도록 도움 필요",
+    "한쪽 방향만, 다른 쪽은 균형 손실",
+    "한쪽 방향만 뒤돌아봄, 다른 쪽은 덜 돌아감",
+    "한쪽 방향만 뒤돌아보나 감독 필요",
+    "양쪽으로 뒤돌아보고 체중 이동이 좋음"
+  ]},
+  { title: "360도 회전", options: [
+    "회전하는 동안 도움 필요",
+    "4초 이상, 밀착 감독 필요",
+    "4초 이상 소요하나 안전하게 완료",
+    "한쪽 방향에서만 4초 내 완료",
+    "4초 내에 양쪽으로 안전하게 완료"
+  ]},
+  { title: "발판에 발 번갈아 올리기", options: [
+    "넘어지지 않도록 도움 또는 많은 도움 필요",
+    "2회 이상 완료, 최소 보조 필요",
+    "도움 없이 4회 완료하나 감독 필요",
+    "독립적으로 20초 내에 8회 완료",
+    "안전하고 독립적으로 20초 내에 8회 완료"
+  ]},
+  { title: "앞발-뒷발 일직선 자세로 서기", options: [
+    "스텝을 취할 때 균형을 잃음",
+    "스텝을 취할 수 있으나 앞-뒤 발 위치 불가",
+    "독립적으로 앞뒤 발 놓기 가능하나 30초 유지 불가",
+    "독립적으로 앞발-뒷발 자세로 30초 유지",
+    "발꿈치를 발가락 앞에 놓고 독립적으로 30초 유지"
+  ]},
+  { title: "한 발로 서기", options: [
+    "시도 불가 또는 도움 필요로 넘어짐 방지",
+    "3초 미만 한 발 서기 시도",
+    "독립적으로 3초 이상 한 발 서기",
+    "독립적으로 5~10초 한 발 서기",
+    "독립적으로 10초 이상 한 발 서기"
+  ]}
+];
+
+const scores = new Array(14).fill(-1);
+const openState = new Array(14).fill(false);
+
+function renderItems() {
+  const container = document.getElementById('items-container');
+  container.innerHTML = '';
+  items.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'item-card' + (scores[i] >= 0 ? ' answered' : '') + (openState[i] ? ' open' : '');
+    card.id = `card-${i}`;
+
+    const header = document.createElement('div');
+    header.className = 'item-header';
+    header.innerHTML = `
+      <div class="item-num-badge">${String(i+1).padStart(2,'0')}</div>
+      <div class="item-header-text">${item.title}</div>
+      ${scores[i] >= 0 ? `<span class="item-score-badge">${scores[i]}점</span>` : ''}
+      <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M4 6l4 4 4-4"/>
+      </svg>`;
+    header.addEventListener('click', () => toggleCard(i));
+
+    const opts = document.createElement('div');
+    opts.className = 'item-options';
+
+    item.options.forEach((text, s) => {
+      const label = document.createElement('label');
+      label.className = 'opt-label' + (scores[i] === s ? ' selected' : '');
+      label.innerHTML = `
+        <input type="radio" name="item${i}" value="${s}" ${scores[i]===s?'checked':''}>
+        <div class="opt-radio"><div class="opt-radio-dot"></div></div>
+        <span class="opt-score-tag">${s}점</span>
+        <span class="opt-text">${text}</span>`;
+      label.querySelector('input').addEventListener('change', () => {
+        scores[i] = s;
+        updateScore();
+        const siblings = opts.querySelectorAll('.opt-label');
+        siblings.forEach((el, idx) => el.classList.toggle('selected', idx === s));
+        const badge = card.querySelector('.item-score-badge');
+        if (badge) { badge.textContent = s + '점'; }
+        else {
+          const hdr = card.querySelector('.item-header');
+          const chev = hdr.querySelector('.chevron');
+          const nb = document.createElement('span');
+          nb.className = 'item-score-badge';
+          nb.textContent = s + '점';
+          hdr.insertBefore(nb, chev);
+        }
+        card.classList.add('answered');
+        // auto-advance to next
+        setTimeout(() => {
+          const next = document.getElementById(`card-${i+1}`);
+          if (next) {
+            openState[i] = false;
+            card.classList.remove('open');
+            opts.style.display = 'none';
+            openState[i+1] = true;
+            next.classList.add('open');
+            next.querySelector('.item-options').style.display = 'flex';
+            next.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 250);
+      });
+      opts.appendChild(label);
+    });
+
+    card.appendChild(header);
+    card.appendChild(opts);
+    container.appendChild(card);
+  });
+}
+
+function toggleCard(i) {
+  const card = document.getElementById(`card-${i}`);
+  const opts = card.querySelector('.item-options');
+  openState[i] = !openState[i];
+  card.classList.toggle('open', openState[i]);
+  opts.style.display = openState[i] ? 'flex' : 'none';
+}
+
+function updateScore() {
+  const answered = scores.filter(s => s >= 0).length;
+  const total = scores.reduce((a, b) => a + (b >= 0 ? b : 0), 0);
+
+  document.getElementById('total-score').textContent = total;
+  document.getElementById('answered-count').textContent = `${answered} / 14 항목 완료`;
+
+  const pct = (total / 56) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+
+  let color, riskText;
+  if (answered === 0) {
+    color = '#888'; riskText = '평가 전';
+  } else if (total <= 20) {
+    color = '#E24B4A'; riskText = '낙상 고위험';
+  } else if (total <= 40) {
+    color = '#D4820A'; riskText = '낙상 중위험';
+  } else {
+    color = '#2B7A4B'; riskText = '낙상 저위험';
+  }
+
+  document.getElementById('risk-chip').textContent = riskText;
+  document.getElementById('prog-fill').style.background = color;
+
+  // Result section
+  if (answered === 14) {
+    const rs = document.getElementById('result-section');
+    rs.classList.add('visible');
+    document.getElementById('res-num').textContent = total;
+    const rf = document.getElementById('res-fill');
+    rf.style.width = pct + '%';
+    rf.style.background = color;
+
+    const ri = document.getElementById('res-interp');
+    const rd = document.getElementById('res-desc');
+
+    if (total <= 20) {
+      ri.style.background = '#FDECEA'; ri.style.color = '#C0362C';
+      ri.textContent = '낙상 고위험 — 독립적인 보행 불가';
+      rd.textContent = '이 점수 범위의 환자는 이동 및 보행에 휠체어 또는 상시 신체적 보조가 필요합니다. 낙상 위험이 매우 높으며 집중적인 재활 치료 및 환경 조정이 필요합니다.';
+    } else if (total <= 40) {
+      ri.style.background = '#FDF3E3'; ri.style.color = '#B8620A';
+      ri.textContent = '낙상 중위험 — 보조 기구 또는 타인 도움 필요';
+      rd.textContent = '이 점수 범위의 환자는 보행 보조 기구(지팡이, 보행기 등)를 사용하거나 타인의 도움이 필요한 수준입니다. 정기적인 균형 훈련과 낙상 예방 교육을 권장합니다.';
+    } else {
+      ri.style.background = '#E8F5EE'; ri.style.color = '#2B7A4B';
+      ri.textContent = '낙상 저위험 — 독립적인 보행 가능';
+      rd.textContent = '이 점수 범위의 환자는 대부분의 일상 활동을 독립적으로 수행할 수 있습니다. 정기적인 균형 운동과 유산소 활동을 통해 현재 수준을 유지하는 것을 권장합니다.';
+    }
+
+    rs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    document.getElementById('result-section').classList.remove('visible');
+  }
+}
+
+function resetAll() {
+  scores.fill(-1);
+  openState.fill(false);
+  renderItems();
+  document.getElementById('total-score').textContent = '0';
+  document.getElementById('prog-fill').style.width = '0%';
+  document.getElementById('prog-fill').style.background = '#7DD3A8';
+  document.getElementById('risk-chip').textContent = '평가 전';
+  document.getElementById('answered-count').textContent = '0 / 14 항목 완료';
+  document.getElementById('result-section').classList.remove('visible');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Init — open first item
+openState[0] = true;
+renderItems();
+document.getElementById('card-0').classList.add('open');
+document.getElementById('card-0').querySelector('.item-options').style.display = 'flex';
+</script>
+</body>
+</html>
